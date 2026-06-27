@@ -55,6 +55,15 @@
   align-items: center;
 }
 
+.category-select {
+  width: 70px;
+  font-size: 0.9rem;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  padding: 6px 2px;
+  flex-shrink: 0;
+}
+
 .item-select {
   flex: 1;
   font-size: 0.9rem;

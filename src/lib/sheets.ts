@@ -3,6 +3,7 @@ const GAS_URL = import.meta.env.VITE_GAS_URL as string
 export type Item = {
   name: string
   kcalPerG: number
+  category: string
 }
 
 export type HistoryRecord = {

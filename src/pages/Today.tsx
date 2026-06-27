@@ -4,6 +4,7 @@ import type { Item } from '../lib/sheets'
 import './Today.css'
 
 type MealRow = {
+  category: string
   itemName: string
   amount: string
 }
@@ -14,7 +15,7 @@ type MealSection = {
   remaining: string
 }
 
-const emptyRow = (): MealRow => ({ itemName: '', amount: '' })
+const emptyRow = (): MealRow => ({ category: '', itemName: '', amount: '' })
 
 const emptySection = (rowCount: number): MealSection => ({
   rows: Array.from({ length: rowCount }, emptyRow),
@@ -64,28 +65,49 @@ function MealSectionBlock({ label, section, setSection, kcal, items }: SectionPr
         <span className="section-label">{label}</span>
         <span className="section-kcal">{Math.round(kcal)} kcal</span>
       </div>
-      {section.rows.map((row, i) => (
-        <div key={i} className="meal-row">
-          <select
-            className="item-select"
-            value={row.itemName}
-            onChange={e => updateRow(i, 'itemName', e.target.value)}
-          >
-            <option value="">-- 品目 --</option>
-            {items.map(item => (
-              <option key={item.name} value={item.name}>{item.name}</option>
-            ))}
-          </select>
-          <input
-            type="number"
-            inputMode="decimal"
-            className="amount-input"
-            placeholder="g"
-            value={row.amount}
-            onChange={e => updateRow(i, 'amount', e.target.value)}
-          />
-        </div>
-      ))}
+      {section.rows.map((row, i) => {
+        const categories = [...new Set(items.map(it => it.category))].filter(Boolean)
+        const filteredItems = row.category
+          ? items.filter(it => it.category === row.category)
+          : items
+        return (
+          <div key={i} className="meal-row">
+            <select
+              className="category-select"
+              value={row.category}
+              onChange={e => {
+                const newRows = section.rows.map((r, idx) =>
+                  idx === i ? { ...r, category: e.target.value, itemName: '' } : r
+                )
+                setSection({ ...section, rows: newRows })
+              }}
+            >
+              <option value="">分類</option>
+              {categories.map(cat => (
+                <option key={cat} value={cat}>{cat}</option>
+              ))}
+            </select>
+            <select
+              className="item-select"
+              value={row.itemName}
+              onChange={e => updateRow(i, 'itemName', e.target.value)}
+            >
+              <option value="">-- 品目 --</option>
+              {filteredItems.map(item => (
+                <option key={item.name} value={item.name}>{item.name}</option>
+              ))}
+            </select>
+            <input
+              type="number"
+              inputMode="decimal"
+              className="amount-input"
+              placeholder="g"
+              value={row.amount}
+              onChange={e => updateRow(i, 'amount', e.target.value)}
+            />
+          </div>
+        )
+      })}
       <div className="remaining-row">
         <label className="finished-check">
           <input
@@ -140,17 +162,17 @@ export default function Today() {
         return
       }
       setMorning({
-        rows: record.morning.rows.map(r => ({ itemName: r.itemName, amount: String(r.amount || '') })),
+        rows: record.morning.rows.map(r => ({ category: '', itemName: r.itemName, amount: String(r.amount || '') })),
         finished: record.morning.finished,
         remaining: String(record.morning.remaining || ''),
       })
       setSnack({
-        rows: record.snack.rows.map(r => ({ itemName: r.itemName, amount: String(r.amount || '') })),
+        rows: record.snack.rows.map(r => ({ category: '', itemName: r.itemName, amount: String(r.amount || '') })),
         finished: record.snack.finished,
         remaining: String(record.snack.remaining || ''),
       })
       setEvening({
-        rows: record.evening.rows.map(r => ({ itemName: r.itemName, amount: String(r.amount || '') })),
+        rows: record.evening.rows.map(r => ({ category: '', itemName: r.itemName, amount: String(r.amount || '') })),
         finished: record.evening.finished,
         remaining: String(record.evening.remaining || ''),
       })
