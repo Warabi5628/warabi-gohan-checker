@@ -136,7 +136,7 @@ function MealSectionBlock({ label, section, setSection, kcal, items }: SectionPr
 }
 
 export default function Today() {
-  const today = new Date().toISOString().slice(0, 10)
+  const today = new Date().toLocaleDateString('sv-SE')
   const [date, setDate] = useState(today)
   const [items, setItems] = useState<Item[]>([])
   const [morning, setMorning] = useState<MealSection>(emptySection(3))
