@@ -1,0 +1,53 @@
+.status-msg {
+  color: #999;
+  text-align: center;
+  margin-top: 24px;
+}
+
+.history-page {
+  overflow-x: auto;
+}
+
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.history-table th {
+  background: #fff7ed;
+  color: #f97316;
+  padding: 8px 6px;
+  text-align: center;
+  border-bottom: 2px solid #f97316;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.history-table td {
+  padding: 10px 6px;
+  text-align: center;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.table-note {
+  font-size: 0.75rem;
+  color: #999;
+  margin: 0 0 6px 0;
+}
+
+.total-cell {
+  font-weight: bold;
+  color: #f97316;
+}
+
+.detail-btn {
+  background: none;
+  border: 1px solid #f97316;
+  color: #f97316;
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  white-space: nowrap;
+}

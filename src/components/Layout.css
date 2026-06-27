@@ -1,0 +1,42 @@
+.app {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  font-family: sans-serif;
+}
+
+.header {
+  background: #f97316;
+  color: white;
+  padding: 12px 16px;
+}
+
+.app-title {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.nav {
+  display: flex;
+  background: #fff7ed;
+  border-bottom: 2px solid #f97316;
+}
+
+.nav-link {
+  flex: 1;
+  padding: 12px;
+  text-align: center;
+  text-decoration: none;
+  color: #666;
+  font-size: 0.9rem;
+}
+
+.nav-link.active {
+  color: #f97316;
+  font-weight: bold;
+  border-bottom: 3px solid #f97316;
+}
+
+.main {
+  padding: 16px;
+}
