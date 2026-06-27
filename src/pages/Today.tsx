@@ -132,7 +132,13 @@ export default function Today() {
   // 日付が変わったら既存データを読み込む
   useEffect(() => {
     fetchDaily(date).then(record => {
-      if (!record) return
+      if (!record) {
+        setMorning(emptySection(3))
+        setSnack(emptySection(2))
+        setEvening(emptySection(3))
+        setWater('')
+        return
+      }
       setMorning({
         rows: record.morning.rows.map(r => ({ itemName: r.itemName, amount: String(r.amount || '') })),
         finished: record.morning.finished,
