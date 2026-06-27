@@ -1,3 +1,7 @@
+# 環境変数（GAS URLなどの秘密情報）
+.env
+.env.*
+
 # Logs
 logs
 *.log
