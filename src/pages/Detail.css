@@ -1,0 +1,94 @@
+.detail-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.back-btn {
+  background: none;
+  border: none;
+  color: #f97316;
+  font-size: 0.9rem;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.detail-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 2px solid #f97316;
+}
+
+.detail-date {
+  font-size: 1.1rem;
+  font-weight: bold;
+}
+
+.detail-total {
+  font-weight: bold;
+  color: #f97316;
+  font-size: 1rem;
+}
+
+.detail-section {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.detail-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #fff7ed;
+  padding: 8px 12px;
+  font-weight: bold;
+}
+
+.detail-label {
+  color: #f97316;
+}
+
+.detail-kcal {
+  color: #666;
+  font-size: 0.9rem;
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border-top: 1px solid #f3f4f6;
+  font-size: 0.9rem;
+}
+
+.detail-item-name {
+  color: #333;
+}
+
+.detail-amount {
+  color: #666;
+}
+
+.detail-remaining {
+  padding: 6px 12px;
+  border-top: 1px solid #f3f4f6;
+  background: #fafafa;
+  font-size: 0.85rem;
+  color: #666;
+}
+
+.finished-badge {
+  color: #f97316;
+  font-weight: bold;
+}
+
+.status-msg {
+  color: #999;
+  text-align: center;
+  margin-top: 24px;
+}
