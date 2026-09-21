@@ -1,10 +1,12 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import {
   LineChart, Line, BarChart, Bar,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend,
   ResponsiveContainer
 } from 'recharts'
 import { fetchHistory } from '../lib/sheets'
+import { useLoad } from '../lib/useLoad'
+import LoadError from '../components/LoadError'
 import './Charts.css'
 
 type ChartData = {
@@ -25,29 +27,20 @@ type ChartType = 'line' | 'bar'
 
 export default function Charts() {
   const [chartType, setChartType] = useState<ChartType>('line')
-  const [data, setData] = useState<ChartData[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    fetchHistory()
-      .then(records => {
-        setData(records.map(r => ({
-          date: formatDate(r.date),
-          朝: Math.round(r.morning),
-          おやつ: Math.round(r.snack),
-          夜: Math.round(r.evening),
-          合計: Math.round(r.morning + r.snack + r.evening),
-          水: r.water,
-        })))
-      })
-      .catch(() => setError('データの読み込みに失敗しました'))
-      .finally(() => setLoading(false))
-  }, [])
+  const { data: records, loading, error, reload } = useLoad(fetchHistory)
 
   if (loading) return <p className="status-msg">読み込み中...</p>
-  if (error)   return <p className="status-msg">{error}</p>
-  if (data.length === 0) return <p className="status-msg">データがありません</p>
+  if (error)   return <LoadError title="グラフのデータを読み込めませんでした" message={error} onRetry={reload} />
+  if (!records || records.length === 0) return <p className="status-msg">データがありません</p>
+
+  const data: ChartData[] = records.map(r => ({
+    date: formatDate(r.date),
+    朝: Math.round(r.morning),
+    おやつ: Math.round(r.snack),
+    夜: Math.round(r.evening),
+    合計: Math.round(r.morning + r.snack + r.evening),
+    水: r.water,
+  }))
 
   return (
     <div className="charts-page">

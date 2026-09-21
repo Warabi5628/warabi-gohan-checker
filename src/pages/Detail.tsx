@@ -1,7 +1,9 @@
-import { useState, useEffect } from 'react'
+import { useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { fetchItems, fetchDaily } from '../lib/sheets'
-import type { Item, DailyRecord } from '../lib/sheets'
+import { fetchItemsOrCached, fetchDaily } from '../lib/sheets'
+import type { Item } from '../lib/sheets'
+import { useLoad } from '../lib/useLoad'
+import LoadError from '../components/LoadError'
 import './Detail.css'
 
 function calcSectionKcal(
@@ -67,24 +69,21 @@ function SectionView({ label, rows, finished, remaining, kcal }: SectionViewProp
 export default function Detail() {
   const { date } = useParams<{ date: string }>()
   const navigate = useNavigate()
-  const [record, setRecord] = useState<DailyRecord | null>(null)
-  const [items, setItems] = useState<Item[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    if (!date) return
-    Promise.all([fetchItems(), fetchDaily(date)])
-      .then(([itemData, recordData]) => {
-        setItems(itemData)
-        setRecord(recordData)
-      })
-      .catch(() => setError('データの読み込みに失敗しました'))
-      .finally(() => setLoading(false))
-  }, [date])
+  const load = useCallback(
+    () => Promise.all([fetchItemsOrCached(), fetchDaily(date ?? '')]),
+    [date],
+  )
+  const { data, loading, error, reload } = useLoad(load)
 
   if (loading) return <div className="detail-page"><p className="status-msg">読み込み中...</p></div>
-  if (error)   return <div className="detail-page"><p className="status-msg">{error}</p></div>
+  if (error) {
+    return (
+      <div className="detail-page">
+        <LoadError title="データを読み込めませんでした" message={error} onRetry={reload} />
+      </div>
+    )
+  }
+  const [items, record] = data ?? [[], null]
   if (!record) return <div className="detail-page"><p className="status-msg">データがありません</p></div>
 
   const morningKcal = calcSectionKcal(record.morning.rows, record.morning.finished, record.morning.remaining, items)

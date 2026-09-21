@@ -114,11 +114,39 @@
   color: #555;
 }
 
+.today-form {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.today-form:disabled {
+  opacity: 0.55;
+}
+
+.today-form-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.loading-note {
+  margin: 0;
+  text-align: center;
+  color: #999;
+  font-size: 0.85rem;
+}
+
 .save-msg {
   text-align: center;
   color: #f97316;
   font-size: 0.9rem;
   margin: 0;
+}
+
+.save-msg--error {
+  color: #b91c1c;
 }
 
 .save-button {
@@ -133,4 +161,9 @@
   width: 100%;
   margin-top: 4px;
   margin-bottom: 80px;
+}
+
+.save-button:disabled {
+  opacity: 0.6;
+  cursor: default;
 }

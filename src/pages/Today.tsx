@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
-import { fetchItems, fetchDaily, saveDaily } from '../lib/sheets'
-import type { Item } from '../lib/sheets'
+import { fetchItems, fetchDaily, saveDaily, getCachedItems } from '../lib/sheets'
+import type { Item, DailyRecord } from '../lib/sheets'
+import { errorMessage } from '../lib/useLoad'
+import LoadError from '../components/LoadError'
 import './Today.css'
 
 type MealRow = {
@@ -135,50 +137,90 @@ function MealSectionBlock({ label, section, setSection, kcal, items }: SectionPr
   )
 }
 
+function sectionFromRecord(s: DailyRecord['morning']): MealSection {
+  return {
+    rows: s.rows.map(r => ({ category: '', itemName: r.itemName, amount: String(r.amount || '') })),
+    finished: s.finished,
+    remaining: String(s.remaining || ''),
+  }
+}
+
+// 入力済みデータの読み込み状態
+type DailyStatus = { state: 'loading' } | { state: 'ready' } | { state: 'error'; message: string }
+
 export default function Today() {
   const today = new Date().toLocaleDateString('sv-SE')
   const [date, setDate] = useState(today)
-  const [items, setItems] = useState<Item[]>([])
+  // 前回取得した品目があれば、GAS の応答を待たずにプルダウンを出す
+  const [items, setItems] = useState<Item[]>(() => getCachedItems() ?? [])
+  const [itemsError, setItemsError] = useState('')
+  const [itemsTick, setItemsTick] = useState(0)
+  const [daily, setDaily] = useState<DailyStatus>({ state: 'loading' })
+  const [dailyTick, setDailyTick] = useState(0)
   const [morning, setMorning] = useState<MealSection>(emptySection(3))
   const [snack, setSnack] = useState<MealSection>(emptySection(2))
   const [evening, setEvening] = useState<MealSection>(emptySection(3))
   const [water, setWater] = useState('')
   const [saving, setSaving] = useState(false)
   const [saveMsg, setSaveMsg] = useState('')
+  const [saveFailed, setSaveFailed] = useState(false)
 
-  // 品目マスタを取得
+  // 品目マスタを最新に更新(失敗しても、キャッシュがあればそのまま使える)
   useEffect(() => {
-    fetchItems().then(setItems).catch(() => setSaveMsg('品目の読み込みに失敗しました'))
-  }, [])
+    let cancelled = false
+    fetchItems().then(
+      list => {
+        if (cancelled) return
+        setItems(list)
+        setItemsError('')
+      },
+      e => { if (!cancelled) setItemsError(errorMessage(e)) },
+    )
+    return () => { cancelled = true }
+  }, [itemsTick])
 
   // 日付が変わったら既存データを読み込む
   useEffect(() => {
-    fetchDaily(date).then(record => {
-      if (!record) {
-        setMorning(emptySection(3))
-        setSnack(emptySection(2))
-        setEvening(emptySection(3))
-        setWater('')
-        return
-      }
-      setMorning({
-        rows: record.morning.rows.map(r => ({ category: '', itemName: r.itemName, amount: String(r.amount || '') })),
-        finished: record.morning.finished,
-        remaining: String(record.morning.remaining || ''),
-      })
-      setSnack({
-        rows: record.snack.rows.map(r => ({ category: '', itemName: r.itemName, amount: String(r.amount || '') })),
-        finished: record.snack.finished,
-        remaining: String(record.snack.remaining || ''),
-      })
-      setEvening({
-        rows: record.evening.rows.map(r => ({ category: '', itemName: r.itemName, amount: String(r.amount || '') })),
-        finished: record.evening.finished,
-        remaining: String(record.evening.remaining || ''),
-      })
-      setWater(String(record.water || ''))
-    }).catch(() => {})
-  }, [date])
+    let cancelled = false
+    fetchDaily(date).then(
+      record => {
+        if (cancelled) return
+        if (!record) {
+          setMorning(emptySection(3))
+          setSnack(emptySection(2))
+          setEvening(emptySection(3))
+          setWater('')
+        } else {
+          setMorning(sectionFromRecord(record.morning))
+          setSnack(sectionFromRecord(record.snack))
+          setEvening(sectionFromRecord(record.evening))
+          setWater(String(record.water || ''))
+        }
+        setDaily({ state: 'ready' })
+      },
+      e => { if (!cancelled) setDaily({ state: 'error', message: errorMessage(e) }) },
+    )
+    return () => { cancelled = true }
+  }, [date, dailyTick])
+
+  function changeDate(value: string) {
+    setDate(value)
+    setDaily({ state: 'loading' })
+    setSaveMsg('')
+  }
+
+  function reloadItems() {
+    setItemsError('')
+    setItemsTick(t => t + 1)
+  }
+
+  function reloadDaily() {
+    setDaily({ state: 'loading' })
+    setDailyTick(t => t + 1)
+  }
+
+  // 読み込み前に保存すると、その日の記録が空で上書きされたり、kcal が 0 で保存されたりするため止める
+  const canEdit = daily.state === 'ready' && items.length > 0
 
   const morningKcal = calcSectionKcal(morning, items)
   const snackKcal   = calcSectionKcal(snack, items)
@@ -188,6 +230,7 @@ export default function Today() {
   async function handleSave() {
     setSaving(true)
     setSaveMsg('')
+    setSaveFailed(false)
     try {
       await saveDaily({
         date,
@@ -197,8 +240,9 @@ export default function Today() {
         water,
       })
       setSaveMsg('保存しました！')
-    } catch {
-      setSaveMsg('保存に失敗しました')
+    } catch (e) {
+      setSaveFailed(true)
+      setSaveMsg(`保存に失敗しました：${errorMessage(e)}`)
     } finally {
       setSaving(false)
     }
@@ -211,34 +255,49 @@ export default function Today() {
           type="date"
           className="date-input"
           value={date}
-          onChange={e => setDate(e.target.value)}
+          onChange={e => changeDate(e.target.value)}
         />
         <span className="total-kcal">合計 {Math.round(totalKcal)} kcal</span>
       </div>
 
-      <MealSectionBlock label="朝" section={morning} setSection={setMorning} kcal={morningKcal} items={items} />
-      <MealSectionBlock label="おやつ" section={snack} setSection={setSnack} kcal={snackKcal} items={items} />
-      <MealSectionBlock label="夜" section={evening} setSection={setEvening} kcal={eveningKcal} items={items} />
+      {daily.state === 'error' && (
+        <LoadError title="入力済みの記録を読み込めませんでした" message={daily.message} onRetry={reloadDaily} />
+      )}
+      {itemsError && (
+        items.length === 0
+          ? <LoadError title="品目を読み込めませんでした" message={itemsError} onRetry={reloadItems} />
+          : <LoadError tone="warn" title="最新の品目を取得できませんでした(前回の内容を表示中)" message={itemsError} onRetry={reloadItems} />
+      )}
+      {daily.state === 'loading' && <p className="loading-note">読み込み中...</p>}
 
-      <div className="meal-section">
-        <div className="section-header">
-          <span className="section-label">水</span>
-        </div>
-        <div className="meal-row">
-          <span className="water-label">水分量</span>
-          <input
-            type="number"
-            inputMode="decimal"
-            className="amount-input"
-            placeholder="ml"
-            value={water}
-            onChange={e => setWater(e.target.value)}
-          />
-        </div>
-      </div>
+      {/* 読み込みが済むまで入力欄を無効にする(読み込み結果で入力内容が消えるのを防ぐ) */}
+      <fieldset className="today-form" disabled={!canEdit}>
+        <div className="today-form-inner">
+          <MealSectionBlock label="朝" section={morning} setSection={setMorning} kcal={morningKcal} items={items} />
+          <MealSectionBlock label="おやつ" section={snack} setSection={setSnack} kcal={snackKcal} items={items} />
+          <MealSectionBlock label="夜" section={evening} setSection={setEvening} kcal={eveningKcal} items={items} />
 
-      {saveMsg && <p className="save-msg">{saveMsg}</p>}
-      <button className="save-button" onClick={handleSave} disabled={saving}>
+          <div className="meal-section">
+            <div className="section-header">
+              <span className="section-label">水</span>
+            </div>
+            <div className="meal-row">
+              <span className="water-label">水分量</span>
+              <input
+                type="number"
+                inputMode="decimal"
+                className="amount-input"
+                placeholder="ml"
+                value={water}
+                onChange={e => setWater(e.target.value)}
+              />
+            </div>
+          </div>
+        </div>
+      </fieldset>
+
+      {saveMsg && <p className={`save-msg${saveFailed ? ' save-msg--error' : ''}`}>{saveMsg}</p>}
+      <button className="save-button" onClick={handleSave} disabled={saving || !canEdit}>
         {saving ? '保存中...' : '保存'}
       </button>
     </div>

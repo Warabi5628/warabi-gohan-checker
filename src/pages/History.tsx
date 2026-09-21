@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { fetchHistory } from '../lib/sheets'
-import type { HistoryRecord } from '../lib/sheets'
+import { useLoad } from '../lib/useLoad'
+import LoadError from '../components/LoadError'
 import './History.css'
 
 function formatDate(dateStr: string) {
@@ -11,20 +11,13 @@ function formatDate(dateStr: string) {
 
 export default function History() {
   const navigate = useNavigate()
-  const [records, setRecords] = useState<HistoryRecord[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    fetchHistory()
-      .then(data => setRecords([...data].reverse()))
-      .catch(() => setError('データの読み込みに失敗しました'))
-      .finally(() => setLoading(false))
-  }, [])
+  const { data, loading, error, reload } = useLoad(fetchHistory)
 
   if (loading) return <p className="status-msg">読み込み中...</p>
-  if (error)   return <p className="status-msg">{error}</p>
-  if (records.length === 0) return <p className="status-msg">データがありません</p>
+  if (error)   return <LoadError title="履歴を読み込めませんでした" message={error} onRetry={reload} />
+  if (!data || data.length === 0) return <p className="status-msg">データがありません</p>
+
+  const records = [...data].reverse()
 
   return (
     <div className="history-page">
